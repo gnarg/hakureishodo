@@ -1,0 +1,77 @@
+{
+	"base": "https://static.hakureishodo.art/images/gallery/",
+	"images": [
+		{
+			"image": "images_IMG_7932.jpeg",
+			"thumbnail": "images_thumb-IMG_7932.jpeg"
+		},
+		{
+			"image": "images_IMG_7933.png",
+			"thumbnail": "images_thumb-IMG_7933.png"
+		},
+		{
+			"image": "images_IMG_7935.png",
+			"thumbnail": "images_thumb-IMG_7935.png"
+		},
+		{
+			"image": "images_IMG_0572.jpeg",
+			"thumbnail": "images_thumb-IMG_0572.jpeg"
+		},
+		{
+			"image": "images_fans.jpg",
+			"thumbnail": "images_thumb-fans.jpg"
+		},
+		{
+			"image": "images_IMG_1289.jpeg",
+			"thumbnail": "images_thumb-IMG_1289.jpeg"
+		},
+		{
+			"image": "images_IMG_8700.jpeg",
+			"thumbnail": "images_thumb-IMG_8700.jpeg"
+		},
+		{
+			"image": "images_IMG_8701.png",
+			"thumbnail": "images_thumb-IMG_8701.png"
+		},
+		{
+			"image": "images_IMG_8702.png",
+			"thumbnail": "images_thumb-IMG_8702.png"
+		},
+		{
+			"image": "images_IMG_1155.jpeg",
+			"thumbnail": "images_thumb-IMG_1155.jpeg"
+		},
+		{
+			"image": "images_IMG_5902.jpeg",
+			"thumbnail": "images_thumb-IMG_5902.jpeg"
+		},
+		{
+			"image": "images_new-IMG_1707.JPG",
+			"thumbnail": "images_thumb-new-IMG_1707.JPG"
+		},
+		{
+			"image": "images_new-IMG_1602.JPG",
+			"thumbnail": "images_thumb-new-IMG_1602.JPG"
+		},
+		{
+			"image": "images_new-IMG_1479.JPG",
+			"thumbnail": "images_thumb-new-IMG_1479.JPG"
+		},
+		{
+			"image": "images_new-IMG_9988.JPG",
+			"thumbnail": "images_thumb-new-IMG_9988.JPG"
+		},
+		{
+			"image": "images_new-IMG_1370.JPG",
+			"thumbnail": "images_thumb-new-IMG_1370.JPG"
+		},
+		{
+			"image": "images_new-IMG_9311.JPG",
+			"thumbnail": "images_thumb-new-IMG_9311.JPG"
+		},
+		{
+			"image": "images_IMG_6320.jpeg",
+			"thumbnail": "images_thumb-IMG_6320.jpeg"
+		}
+	]
+}
