@@ -77,23 +77,20 @@ and open a PR. Reordering/removal: edit `content/gallery.json` only — no uploa
 
 ### R2 hosting notes (verified 2026-12-15)
 
-- The R2 S3-style credentials in `.env` (`R2_ACCOUNT_ID`/`R2_ACCESS_KEY_ID`/
-  `R2_SECRET_ACCESS_KEY`, bucket `hakureishodo`) **authenticate and can read/write/delete
-  objects** — verified with `wrangler r2 object put/get/delete` and direct SigV4 requests.
-- The token is scoped: bucket listing and Cloudflare API calls (e.g. `wrangler r2 bucket
-info`) are denied. That is expected; only object ops on the granted bucket work.
-- ⚠️ **Known issue:** objects uploaded with these credentials do **not** appear on
-  `https://static.hakureishodo.art/...` (404). Existing 2024 images serve fine and their
-  ETags match the bucket copies, but fresh probe objects stayed 404 (not a cache issue:
-  `cf-cache-status: DYNAMIC`, cache-buster and 45s recheck also 404). Conclusion: the
-  custom domain is **not** publicly mapped to the bucket these credentials write to (or a
-  Worker/manifest sits in between). **Until the owner maps `static.hakureishodo.art` to
-  bucket `hakureishodo` (R2 dashboard → bucket → Public Development Settings → Custom
-  Domains) or reissues credentials for the actually-served bucket, `image:add` uploads
-  will not go live.**
-- Verify recipe after any mapping change: upload a uniquely-named probe object, then
-  `curl -I https://static.hakureishodo.art/<key>` — expect 200. Compare public ETag vs
-  `HEAD` via the S3 API to confirm the domain serves the same bucket.
+- The bucket `hakureishodo` **is** correctly connected to `static.hakureishodo.art`
+  (custom domain active, r2.dev public dev URL enabled). Serving works fine.
+- ⚠️ **Critical gotcha:** `wrangler r2 object put` **without `--remote`** can write to
+  wrangler 4.x's **local R2 emulation** (a local MinIO instance). Uploads report
+  "Upload complete" and `wrangler get` reads them back — but nothing reaches the real
+  bucket and nothing appears on the public URLs. `add-image.mjs` now always passes
+  `--remote`. Always verify uploads against the public URL, never via wrangler get alone.
+- The API token must have **Account › R2 Bucket Storage › Edit**. Without it, remote
+  writes fail with `403 Authentication error` (code 10000). Account Settings:Read is
+  also useful (lets tooling auto-discover account IDs).
+- Verify recipe: after `npm run image:add -- <photo>`, `curl -I
+https://static.hakureishodo.art/images/gallery/<file>` must return 200. A 403 from
+  `wrangler --remote` = token permissions; a 404 on the public URL after a successful
+  remote upload = domain mapping.
 
 ## Code Style
 

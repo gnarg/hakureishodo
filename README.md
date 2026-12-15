@@ -20,16 +20,15 @@ automatically.
 
 ## R2 status notes (verified 2026-12-15)
 
-- The R2 credentials in `.env` authenticate and can read/write/delete objects in bucket
-  `hakureishodo` (verified via wrangler and direct S3 requests). The token is scoped —
-  bucket listing and Cloudflare API calls are denied, which is expected.
-- ⚠️ **Open issue:** newly uploaded objects do **not** appear on
-  `https://static.hakureishodo.art/` (404; not a caching artifact). The custom domain is
-  apparently not publicly mapped to the bucket these credentials write to. Until the
-  domain is pointed at bucket `hakureishodo` (R2 dashboard → bucket → Public Development
-  Settings → Custom Domains) or credentials are reissued for the actually-served bucket,
-  `image:add` uploads will not go live. Verify with a uniquely-named probe object:
-  `curl -I https://static.hakureishodo.art/<key>` should return 200.
+- Bucket `hakureishodo` is correctly connected to `static.hakureishodo.art` (custom
+  domain active; r2.dev public dev URL enabled).
+- Uploads must use `wrangler --remote` (done for you by `npm run image:add`). Without
+  `--remote`, wrangler 4.x may write to a **local emulation** — "Upload complete" is
+  printed but the real bucket is untouched.
+- The Cloudflare API token needs **Account › R2 Bucket Storage › Edit**; otherwise
+  remote writes fail with `403 Authentication error`.
+- Verify any upload: `curl -I https://static.hakureishodo.art/images/gallery/<file>`
+  should return 200.
 
 ## Developing
 

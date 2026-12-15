@@ -10,11 +10,13 @@
  *   npm run image:add -- /path/to/photo.jpg            # append at end
  *   npm run image:add -- /path/to/photo.jpg --first    # insert at start
  *
- * Required environment (see .env.example):
- *   R2_BUCKET              bucket name (e.g. hakureishodo-static)
- *   plus wrangler auth, either:
- *     CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID, or
- *     R2_ACCESS_KEY_ID + R2_SECRET_ACCESS_KEY + R2_ACCOUNT_ID
+ * Required environment (auto-loaded from .env; see env.example):
+ *   R2_BUCKET                bucket name (e.g. hakureishodo)
+ *   CLOUDFLARE_API_TOKEN     token with R2 Bucket Storage:Edit
+ *   CLOUDFLARE_ACCOUNT_ID    the account owning the bucket
+ *   NOTE: writes use `wrangler --remote`. Without --remote, wrangler 4.x may
+ *   write to a LOCAL R2 emulation (MinIO) — uploads appear to succeed but never
+ *   reach the real bucket.
  *
  * Reordering or removing images needs no upload — just edit content/gallery.json.
  */
@@ -88,6 +90,7 @@ function upload(bucket, key, path, contentType) {
 		[
 			'-y',
 			'wrangler',
+			'--remote',
 			'r2',
 			'object',
 			'put',
