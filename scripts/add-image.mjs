@@ -20,7 +20,7 @@
  */
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync, rmSync, existsSync } from 'node:fs';
 import { basename, extname } from 'node:path';
 import sharp from 'sharp';
 
@@ -33,6 +33,14 @@ const MIME = {
 };
 const THUMB_WIDTH = 300;
 const GALLERY_FILE = 'content/gallery.json';
+
+// Auto-load .env (gitignored) so `npm run image:add` works without manual exports.
+if (existsSync('.env')) {
+	for (const line of readFileSync('.env', 'utf8').split('\n')) {
+		const m = /^\s*([A-Za-z0-9_]+)\s*=\s*(.*?)\s*$/.exec(line);
+		if (m && !(m[1] in process.env)) process.env[m[1]] = m[2].replace(/^['"]|['"]$/g, '');
+	}
+}
 
 function fail(msg) {
 	console.error('error:', msg);

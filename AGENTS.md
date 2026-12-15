@@ -72,8 +72,28 @@ to R2 with content-hashed filenames (so Cloudflare never serves a stale image; n
 purge needed), and appends the entry to `content/gallery.json`. Commit the manifest change
 and open a PR. Reordering/removal: edit `content/gallery.json` only — no upload needed.
 
-**Credentials:** copy `env.example` to `.env` (gitignored) and export the variables before
-running `image:add`. Use a scoped R2 API token; never commit secrets.
+**Credentials:** `.env` (gitignored, template in `env.example`) is auto-loaded by
+`add-image.mjs` — no manual exports needed. Use a scoped R2 API token; never commit secrets.
+
+### R2 hosting notes (verified 2026-12-15)
+
+- The R2 S3-style credentials in `.env` (`R2_ACCOUNT_ID`/`R2_ACCESS_KEY_ID`/
+  `R2_SECRET_ACCESS_KEY`, bucket `hakureishodo`) **authenticate and can read/write/delete
+  objects** — verified with `wrangler r2 object put/get/delete` and direct SigV4 requests.
+- The token is scoped: bucket listing and Cloudflare API calls (e.g. `wrangler r2 bucket
+info`) are denied. That is expected; only object ops on the granted bucket work.
+- ⚠️ **Known issue:** objects uploaded with these credentials do **not** appear on
+  `https://static.hakureishodo.art/...` (404). Existing 2024 images serve fine and their
+  ETags match the bucket copies, but fresh probe objects stayed 404 (not a cache issue:
+  `cf-cache-status: DYNAMIC`, cache-buster and 45s recheck also 404). Conclusion: the
+  custom domain is **not** publicly mapped to the bucket these credentials write to (or a
+  Worker/manifest sits in between). **Until the owner maps `static.hakureishodo.art` to
+  bucket `hakureishodo` (R2 dashboard → bucket → Public Development Settings → Custom
+  Domains) or reissues credentials for the actually-served bucket, `image:add` uploads
+  will not go live.**
+- Verify recipe after any mapping change: upload a uniquely-named probe object, then
+  `curl -I https://static.hakureishodo.art/<key>` — expect 200. Compare public ETag vs
+  `HEAD` via the S3 API to confirm the domain serves the same bucket.
 
 ## Code Style
 
