@@ -90,10 +90,10 @@ function upload(bucket, key, path, contentType) {
 		[
 			'-y',
 			'wrangler',
-			'--remote',
 			'r2',
 			'object',
 			'put',
+			'--remote',
 			`${bucket}/images/gallery/${key}`,
 			'--file',
 			path,
