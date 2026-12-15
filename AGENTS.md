@@ -3,32 +3,45 @@
 ## Project Overview
 
 A **static single-page art gallery site** built with **SvelteKit** (`@sveltejs/adapter-static`).
-It renders a gallery of images and localized text for **hakureishodo.art**. All content is
-fetched at runtime from a **PocketBase** backend, and the build is fully prerendered (`prerender = true`, `ssr = false`).
+It renders a gallery of images and localized text for **hakureishodo.art**. All text content
+lives **in this repo** (`content/`) and is bundled at build time; gallery images are served
+from an **R2 bucket** behind `static.hakureishodo.art`. The build is fully prerendered
+(`prerender = true`, `ssr = false`).
 
-The generated site is exported to `build/` and served statically (GitHub Pages / static host, see `static/.nojekyll`).
+The generated site is exported to `build/` and deployed automatically by Cloudflare on
+pushes to `main`. Gallery images live in the R2 bucket backing `static.hakureishodo.art`.
 
 ## Stack
 
 - **Framework:** SvelteKit 2 + Svelte 4 + Vite 5
 - **Language:** TypeScript (strict), `$lib` path alias for shared code
-- **Backend/data:** PocketBase (`pocketbase` npm package); content fetched live from `https://db.guymon.family`
-- **Static assets:** gallery images served from `https://static.hakureishodo.art/images/gallery/`
-- **i18n:** `svelte-i18n` with `en` and `ja` locales, fetched from PocketBase collections
-- **Testing:** Vitest
+- **Content:** local markdown/HTML files in `content/`, bundled at build time (no runtime backend)
+- **Static assets:** gallery images served from `https://static.hakureishodo.art/images/gallery/` (R2)
+- **i18n:** `svelte-i18n` with `en` and `ja` locales, sourced from `content/<lang>/*.md`
+- **Image pipeline:** `sharp` (thumbnail generation) + `wrangler` (R2 upload, run via `npx`)
+- **Testing:** Vitest (includes content/gallery validation)
 - **Tooling:** ESLint (flat config) + Prettier + TypeScript strict
 - **Env:** Node `v22.9.0` (`.node-version`), `engine-strict=true` in `.npmrc`, Nix flake dev shell
 
 ## Key Files & Data Flow
 
-- `src/routes/+page.ts` — load function: registers i18n locales (`en`/`ja`), reads locale from `?lang=` or falls back to `en`, fetches gallery images.
-- `src/lib/contents.ts` — PocketBase client and data helpers:
-  - `getTranslations(language)` — returns a key → string map from the `hakureishodo_contents` collection.
-  - `getImages()` — returns `{ src, thumbnail }` list from the `hakureishodo_gallery` collection, sorted by `order`.
+- `content/en/*.md`, `content/ja/*.md` — **the text content, source of truth.** One file per
+  translation key (`introduction`, `bio`, `richmond_class`, `community_class`, `what_to_bring`).
+  Files contain HTML/markdown rendered by `marked`; edit and commit directly.
+- `content/gallery.json` — **image manifest**: `{ base, images: [{ image, thumbnail }] }`.
+  Array order = display order. Edit to reorder or remove images (no re-upload needed).
+- `src/lib/contents.ts` — build-time loader: globs `content/*/*.md` into translation dicts
+  and maps `gallery.json` entries to full URLs. No runtime backend calls.
+- `src/routes/+page.ts` — load function: registers i18n locales (`en`/`ja`) from local
+  content, reads locale from `?lang=` or falls back to `en`, provides gallery images.
 - `src/routes/+layout.ts` — enables prerendering.
 - `src/routes/+page.svelte` — the single page UI (image gallery + localized copy).
 - `static/css/main.css`, `static/js/main.min.js` — hand-managed static assets in `static/`.
-- PocketBase collections: `hakureishodo_contents` (i18n strings), `hakureishodo_gallery` (ordered images).
+- `scripts/add-image.mjs` — add a gallery image (thumbnail + R2 upload + manifest update).
+- `scripts/pull-content.mjs` — legacy one-time migration from PocketBase (see warning inside;
+  the repo, not PocketBase, is the source of truth).
+- Non-gallery images (stamp, teacher avatar) are hardcoded URLs under
+  `https://static.hakureishodo.art/images/`.
 
 ## Common Commands
 
@@ -39,12 +52,28 @@ npm run dev -- --open # dev server + open browser
 npm run build       # production build (outputs to build/)
 npm run preview    # preview the production build
 npm run check      # type-check with svelte-check
-npm run test     # run Vitest tests
+npm run test     # run Vitest tests (includes content/gallery validation)
 npm run lint    # prettier --check + eslint
 npm run format # prettier --write (auto-fix formatting)
+npm run image:add -- /path/to/photo.jpg          # add gallery image (needs .env, see env.example)
+npm run image:add -- /path/to/photo.jpg --first  # insert at start of gallery
 ```
 
 Always run `npm run check` and `npm run lint` (plus `npm run test`) after making changes.
+
+## Content Workflow (agent-managed)
+
+**Text:** edit/add `content/<lang>/<key>.md` → `npm run test` (validates en/ja key parity
+and the gallery manifest) → commit → push a branch → PR → merge to `main` → Cloudflare
+auto-deploys. Rollback = revert + merge. No credentials needed for text changes.
+
+**Images:** `npm run image:add -- <file>` generates a 300px thumbnail, uploads both files
+to R2 with content-hashed filenames (so Cloudflare never serves a stale image; no cache
+purge needed), and appends the entry to `content/gallery.json`. Commit the manifest change
+and open a PR. Reordering/removal: edit `content/gallery.json` only — no upload needed.
+
+**Credentials:** copy `env.example` to `.env` (gitignored) and export the variables before
+running `image:add`. Use a scoped R2 API token; never commit secrets.
 
 ## Code Style
 
@@ -52,8 +81,9 @@ Always run `npm run check` and `npm run lint` (plus `npm run test`) after making
 - TypeScript strict mode is on (`strict: true`, `allowJs`, `checkJs`). Add types rather than relying on `any`.
 - Import shared modules via the `$lib` alias (e.g. `$lib/contents`).
 - Keep functions small (< 50 lines) and add comments only for non-obvious logic.
-- Keep i18n content in PocketBase, not hardcoded strings.
-- Handle data-fetch errors explicitly — do not silently swallow failed PocketBase requests.
+- Keep i18n content in `content/<lang>/*.md` files, not hardcoded strings.
+- Content files are trusted, author-controlled HTML rendered via `{@html}`; changes must go
+  through the repo (reviewed via PR), never through untrusted input.
 
 **Prettier** is configured (`prettier-plugin-svelte`) — run `npm run format` to auto-fix.
 
@@ -67,10 +97,11 @@ Always run `npm run check` and `npm run lint` (plus `npm run test`) after making
 ## Safety & Env
 
 - Never commit secrets or API keys.
-- `.env` files are gitignored; use `!env.example` / `.env.test` for templates only.
+- `.env` files are gitignored; use `env.example` for templates only.
 - Validate user input and handle errors explicitly; no silent failures.
 
 ## Deployment
 
-The site is a fully static/prerendered build (`npm run build`). Serve the `build/` directory —
-no server/SSR required. Deploy the adapter-static output and the `static/` folder contents (`.nojekyll` marks it for static hosts).
+The site is a fully static/prerendered build (`npm run build`); Cloudflare builds and
+deploys automatically on push to `main` — no server/SSR required. Gallery image files are
+uploaded separately to the R2 bucket via `npm run image:add` (see Content Workflow).
